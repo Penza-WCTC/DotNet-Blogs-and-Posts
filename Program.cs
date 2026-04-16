@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Reflection;
+using Microsoft.EntityFrameworkCore; // I used ChatGPT to figure out why my .include was not working by pasting error msg and it said to add this hope thats ok
 using NLog;
 string path = Directory.GetCurrentDirectory() + "//nlog.config";
 
@@ -72,23 +73,23 @@ while (!(userMenuChoice == "q"))
 
     foreach (var item in query)
     {
-      Console.WriteLine(item.BlogId +") "+ item.Name);
+      Console.WriteLine(item.BlogId + ") " + item.Name);
       largestId = item.BlogId;
     }
 
-    string? userTestBlogChoice =  Console.ReadLine();
+    string? userTestBlogChoice = Console.ReadLine();
 
     if (int.TryParse(userTestBlogChoice, out int userBlogChoice))
     {
-      if(userBlogChoice > 0 && userBlogChoice <= largestId)
+      if (userBlogChoice > 0 && userBlogChoice <= largestId)
       {
         Console.WriteLine("Enter the Post title");
         string? userTypedTitle = Console.ReadLine();
 
-        if(userTypedTitle != "")
+        if (userTypedTitle != "")
         {
           Console.WriteLine("Enter Post Content");
-          var post = new Post{Title = userTypedTitle, BlogId = userBlogChoice, Content = Console.ReadLine()};
+          var post = new Post { Title = userTypedTitle, BlogId = userBlogChoice, Content = Console.ReadLine() };
           db.Posts.Add(post);
           db.SaveChanges();
         }
@@ -100,6 +101,78 @@ while (!(userMenuChoice == "q"))
       else
       {
         logger.Error("There are no Blogs saved with that Id");
+      }
+    }
+    else
+    {
+      logger.Error("Invalid Blog Id");
+    }
+  }
+  else if (userMenuChoice == "4")
+  {
+    Console.Clear();
+    Console.WriteLine("Select the Blog's Posts to display:");
+    var query = db.Blogs.OrderBy(b => b.BlogId);
+
+    int largestId = 0;
+
+    Console.WriteLine("0) Posts from all Blogs");
+
+    foreach (var item in query)
+    {
+      Console.WriteLine(item.BlogId + ") Posts from " + item.Name);
+      largestId = item.BlogId;
+    }
+
+    string? userTestSecondMenuChoice = Console.ReadLine();
+
+    if (int.TryParse(userTestSecondMenuChoice, out int userSecondMenuChoice))
+    {
+      if (userSecondMenuChoice == 0)
+      {
+        var blogs = db.Blogs.Where(b => b.Posts.Count() > 0).Include(b => b.Posts).OrderBy(b => b.BlogId).ToList();
+
+        Console.WriteLine(db.Posts.Count() + " Post(s) Returned");
+
+        foreach (var item in blogs)
+        {
+          Console.WriteLine("Blog: "+ item.Name);
+
+          var posts = db.Posts.Where(p => p.BlogId == item.BlogId).OrderBy(p => p.PostId);
+
+          foreach (var post in posts)
+          {
+            Console.WriteLine("");
+            Console.WriteLine("Title: "+post.Title);
+            Console.WriteLine("Content: "+post.Content);
+          }
+
+          Console.WriteLine("");
+        }
+      }
+      else if (userSecondMenuChoice > 0 && userSecondMenuChoice <= largestId)
+      {
+        var blogs = db.Blogs.Where(b => b.Posts.Count() > 0 && b.BlogId == userSecondMenuChoice).Include(b => b.Posts).OrderBy(b => b.BlogId).ToList();
+
+        foreach (var item in blogs)
+        {
+          Console.WriteLine("Blog: "+ item.Name);
+
+          var posts = db.Posts.Where(p => p.BlogId == item.BlogId).OrderBy(p => p.PostId);
+
+          foreach (var post in posts)
+          {
+            Console.WriteLine("");
+            Console.WriteLine("Title: "+post.Title);
+            Console.WriteLine("Content: "+post.Content);
+          }
+
+          Console.WriteLine("");
+        }
+      }
+      else
+      {
+        logger.Error("There are no Options with that number");
       }
     }
     else
