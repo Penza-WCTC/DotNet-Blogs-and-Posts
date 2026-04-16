@@ -42,17 +42,25 @@ while (!(userChoice == "q"))
     }
     Console.WriteLine("");
   }
+  else if (userChoice == "2")
+  {
+    Console.Clear();
+    Console.Write("Enter a name for a new Blog: ");
+    var name = Console.ReadLine();
+
+    if (name != "")
+    {
+      var blog = new Blog { Name = name };
+
+      db.AddBlog(blog);
+      logger.Info("Blog added - {name}", name);
+    }
+    else
+    {
+      logger.Error("Blog name cannot be null");
+    }
+
+  }
 }
-
-
-/*
-Console.Write("Enter a name for a new Blog: ");
-var name = Console.ReadLine();
-
-var blog = new Blog { Name = name };
-
-db.AddBlog(blog);
-logger.Info("Blog added - {name}", name);
-*/
 
 logger.Info("Program ended");
